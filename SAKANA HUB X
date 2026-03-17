@@ -1,0 +1,112 @@
+-- [[ 🐟 SAKANA HUB X 🐟 ]]
+-- Final Version: Optimized for GitHub Loadstring
+-- Features: Speed(31), Aqua Hitbox, Movable Toggle Icon
+
+local p, rs = game.Players.LocalPlayer, game:GetService("RunService")
+local f = {speed = false, esp = false}
+
+-- 旧UIの掃除（重複防止）
+for _, v in pairs(p.PlayerGui:GetChildren()) do
+    if v.Name == "SakanaHub_X" then v:Destroy() end
+end
+
+local sg = Instance.new("ScreenGui", p.PlayerGui); sg.Name = "SakanaHub_X"; sg.ResetOnSpawn = false
+
+-- [[ 🖼️ メインパネル ]]
+local mf = Instance.new("Frame", sg)
+mf.Size = UDim2.new(0, 200, 0, 160)
+mf.Position = UDim2.new(0.5, -100, 0.4, -80)
+mf.BackgroundColor3 = Color3.fromRGB(10, 15, 25)
+mf.Draggable, mf.Active = true, true
+mf.Visible = true -- 起動時は表示
+Instance.new("UICorner", mf).CornerRadius = UDim.new(0, 15)
+local s = Instance.new("UIStroke", mf); s.Color = Color3.fromRGB(0, 255, 255); s.Thickness = 2.5
+
+-- [[ 🐟 タイトル ]]
+local tl = Instance.new("TextLabel", mf)
+tl.Size = UDim2.new(1, 0, 0, 45)
+tl.Text = "🐟 SAKANA HUB X 🐟"
+tl.Font = Enum.Font.GothamBold; tl.TextSize = 14
+tl.TextColor3 = Color3.fromRGB(0, 255, 255); tl.BackgroundTransparency = 1
+
+-- [[ 🔘 ボタン作成関数 ]]
+local function createBtn(id, txt, y)
+    local fr = Instance.new("Frame", mf)
+    fr.Size = UDim2.new(0.9, 0, 0, 40)
+    fr.Position = UDim2.new(0.05, 0, 0, y)
+    fr.BackgroundColor3 = Color3.fromRGB(20, 30, 45)
+    Instance.new("UICorner", fr).CornerRadius = UDim.new(0, 10)
+
+    local l = Instance.new("TextLabel", fr)
+    l.Size = UDim2.new(0.7, 0, 1, 0); l.Position = UDim2.new(0.05, 0, 0, 0)
+    l.Text = txt; l.Font = Enum.Font.GothamMedium; l.TextColor3 = Color3.new(1, 1, 1); l.TextSize = 11; l.BackgroundTransparency = 1; l.TextXAlignment = 0
+
+    local tb = Instance.new("TextButton", fr)
+    tb.Size = UDim2.new(0, 50, 0, 24); tb.Position = UDim2.new(0.7, 0, 0.2, 0)
+    tb.Text = "OFF"; tb.Font = Enum.Font.GothamBold; tb.TextSize = 10
+    tb.BackgroundColor3 = Color3.fromRGB(180, 0, 50); tb.TextColor3 = Color3.new(1, 1, 1)
+    Instance.new("UICorner", tb).CornerRadius = UDim.new(1, 0)
+
+    tb.MouseButton1Click:Connect(function()
+        f[id] = not f[id]
+        tb.Text = f[id] and "ON" or "OFF"
+        tb.BackgroundColor3 = f[id] and Color3.fromRGB(0, 180, 100) or Color3.fromRGB(180, 0, 50)
+    end)
+end
+
+createBtn("speed", "SPEED BOOST (31)", 55)
+createBtn("esp", "AQUA HITBOX", 105)
+
+-- [[ 🐟 切替アイコン（ドラッグ可能・開閉スイッチ） ]]
+local tglBtn = Instance.new("TextButton", sg)
+tglBtn.Name = "SakanaToggle"
+tglBtn.Size = UDim2.new(0, 45, 0, 45)
+tglBtn.Position = UDim2.new(0.02, 0, 0.45, 0)
+tglBtn.Text = "🐟"
+tglBtn.TextSize = 22
+tglBtn.BackgroundColor3 = Color3.fromRGB(10, 15, 25)
+tglBtn.TextColor3 = Color3.new(1, 1, 1)
+tglBtn.Draggable, tglBtn.Active = true, true
+Instance.new("UICorner", tglBtn).CornerRadius = UDim.new(1, 0)
+local tStroke = Instance.new("UIStroke", tglBtn); tStroke.Color = Color3.fromRGB(0, 255, 255); tStroke.Thickness = 2
+
+-- アイコンクリックでメニュー開閉
+tglBtn.MouseButton1Click:Connect(function()
+    mf.Visible = not mf.Visible
+end)
+
+-- [[ ⚙️ 物理 & ロジック実行 ]]
+rs.Heartbeat:Connect(function()
+    local c = p.Character; if not c or not c:FindFirstChild("HumanoidRootPart") then return end
+    
+    -- スピードアップ実行（慣性系考慮のVelocity制御）
+    if f.speed and c.Humanoid.MoveDirection.Magnitude > 0 then 
+        c.HumanoidRootPart.AssemblyLinearVelocity = Vector3.new(
+            c.Humanoid.MoveDirection.X * 31, 
+            c.HumanoidRootPart.AssemblyLinearVelocity.Y, 
+            c.Humanoid.MoveDirection.Z * 31
+        ) 
+    end
+end)
+
+-- ESP実行ループ（別スレッド）
+task.spawn(function()
+    while task.wait(0.3) do
+        for _, plr in pairs(game.Players:GetPlayers()) do
+            if plr ~= p and plr.Character then
+                local hl = plr.Character:FindFirstChild("SakanaX_ESP")
+                if f.esp then 
+                    if not hl then 
+                        hl = Instance.new("Highlight", plr.Character)
+                        hl.Name = "SakanaX_ESP"
+                    end
+                    hl.FillColor = Color3.fromRGB(0, 255, 255)
+                    hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+                    hl.FillTransparency = 0.5
+                elseif hl then 
+                    hl:Destroy() 
+                end
+            end
+        end
+    end
+end)
